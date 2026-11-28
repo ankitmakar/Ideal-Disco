@@ -1,0 +1,63 @@
+/* Design Tokens — The Useless Website™ (Dark Default + Light Theme) */
+:root,
+[data-theme="dark"] {
+  --bg-primary: #101018;
+  --bg-surface: #1A1924;
+  --bg-raised: #242232;
+  --accent-primary: #8B5CF6;
+  --accent-primary-hover: #9D74F7;
+  --accent-success: #B9F66A;
+  --accent-romance: #FF6FAE;
+  --accent-warn: #FBBF24;
+  --accent-danger: #F87171;
+  --text-primary: #F4F1FA;
+  --text-secondary: #B8B2C8;
+  --border-subtle: #343044;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 24px rgba(139, 92, 246, 0.25);
+  --btn-text-on-primary: #FFFFFF;
+  --btn-text-on-success: #0F172A;
+}
+
+[data-theme="light"] {
+  --bg-primary: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-raised: #F1F5F9;
+  --accent-primary: #7C3AED;
+  --accent-primary-hover: #6D28D9;
+  --accent-success: #16A34A;
+  --accent-romance: #DB2777;
+  --accent-warn: #D97706;
+  --accent-danger: #DC2626;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --border-subtle: #CBD5E1;
+
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.15);
+  --btn-text-on-primary: #FFFFFF;
+  --btn-text-on-success: #FFFFFF;
+}
+
+:root {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --focus-ring: #B9F66A;
+}
