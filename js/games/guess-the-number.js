@@ -1,160 +1,240 @@
-// Game 24: Guess the Number
-import { el } from '../ui-helpers.js';
+(function () {
+  'use strict';
 
-function getGuessRank(attempts) {
-  if (attempts <= 4) return 'Psychic Mind-Reader';
-  if (attempts <= 7) return 'Binary Search Pro';
-  if (attempts <= 10) return 'Got There Eventually';
-  return 'Did you guess every number in order?';
-}
+  var UW = window.UW;
 
-export default {
-  id: 'guess-the-number',
-  init(container, services) {
-    this.container = container;
-    this.services = services;
-    this.state = 'idle';
-    this.secret = 0;
-    this.attempts = 0;
-    this.history = [];
-    this.feedback = 'Pick a whole number between 1 and 100.';
-    this.start();
-  },
-
-  start() {
-    if (this.state === 'playing') return;
-    this.state = 'playing';
-    this.secret = Math.floor(Math.random() * 100) + 1;
-    this.attempts = 0;
-    this.history = [];
-    this.feedback = 'Pick a whole number between 1 and 100.';
-    this.services.onStart();
-    this.render();
-  },
-
-  submitGuess(rawValue) {
-    if (this.state !== 'playing') return;
-    const trimmed = String(rawValue).trim();
-    if (!trimmed || !/^-?\d+$/.test(trimmed)) {
-      this.feedback = 'Enter a whole number between 1 and 100';
-      this.services.audio.fail();
-      this.render();
-      return;
-    }
-
-    const guess = Number(trimmed);
-    if (!Number.isInteger(guess) || guess < 1 || guess > 100) {
-      this.feedback = 'Enter a whole number between 1 and 100';
-      this.services.audio.fail();
-      this.render();
-      return;
-    }
-
-    this.attempts += 1;
-    const diff = Math.abs(guess - this.secret);
-
-    if (diff === 0) {
-      this.history.unshift(`#${this.attempts}: ${guess} — 🎯 BINGO!`);
-      this.finish();
-      return;
-    }
-
-    const dir = guess < this.secret ? 'Too low!' : 'Too high!';
-    let temp = 'Freezing cold!';
-    if (diff <= 5) temp = 'Scorching hot!';
-    else if (diff <= 15) temp = 'Warm!';
-    else if (diff <= 30) temp = 'Chilly.';
-
-    this.feedback = `${dir} ${temp}`;
-    this.history.unshift(`#${this.attempts}: ${guess} — ${this.feedback}`);
-    this.services.audio.boop();
-    this.services.announce(this.feedback);
-    this.render();
-  },
-
-  finish() {
-    this.state = 'finished';
-    this.services.audio.success();
-    const res = this.getResult();
-    this.services.onFinish(res);
-    this.services.announce(`You guessed ${this.secret} in ${this.attempts} attempts! Rank: ${getGuessRank(this.attempts)}`);
-
-    if (!this.container) return;
-    this.container.replaceChildren(
-      el('div', { className: 'result-card' },
-        el('div', { style: { fontSize: '2.5rem' } }, '🔢🎯'),
-        el('div', { className: 'result-title' }, getGuessRank(this.attempts)),
-        el('p', { className: 'mono' }, `Secret Number: ${this.secret} • Attempts: ${this.attempts}`),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary',
-          onClick: () => this.reset()
-        }, 'Play Again')
-      )
-    );
-  },
-
-  render() {
-    if (!this.container) return;
-    const hud = el('div', { className: 'game-hud' },
-      el('span', {}, 'Range: 1 – 100'),
-      el('span', {}, `Attempts: ${this.attempts}`)
-    );
-
-    const input = el('input', {
-      type: 'number',
-      min: '1',
-      max: '100',
-      className: 'text-input',
-      placeholder: '1–100',
-      'aria-label': 'Enter a whole number between 1 and 100'
-    });
-
-    const form = el('form', {
-      style: { display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' },
-      onSubmit: (e) => {
-        e.preventDefault();
-        this.submitGuess(input.value);
-      }
-    },
-      input,
-      el('button', { type: 'submit', className: 'btn btn-primary' }, 'Guess')
-    );
-
-    const historyList = el('ul', {
-      style: { listStyle: 'none', padding: 0, margin: 0, width: '100%', maxWidth: '420px', maxHeight: '170px', overflowY: 'auto' }
-    }, ...this.history.map((line) => el('li', { className: 'panel-raised', style: { padding: '8px 12px', marginBottom: '6px', fontSize: '0.9rem' } }, line)));
-
-    this.container.replaceChildren(
-      hud,
-      el('div', { className: 'center-stage' },
-        el('div', { className: 'speech-bubble' }, this.feedback),
-        form,
-        historyList
-      )
-    );
-    input.focus();
-  },
-
-  reset() {
-    this.state = 'idle';
-    this.start();
-  },
-
-  destroy() {
-    this.container = null;
-    this.services = null;
-  },
-
-  getResult() {
-    const rank = getGuessRank(this.attempts);
-    return {
-      gameId: this.id,
-      completed: this.state === 'finished',
-      score: this.attempts,
-      label: `${this.attempts} attempts (${rank})`,
-      shareText: `I found the secret number (${this.secret}) in ${this.attempts} attempts ("${rank}") in Guess the Number on The Useless Website™!`,
-      stats: { secret: this.secret, attempts: this.attempts }
-    };
+  function getRank(attempts) {
+    if (attempts <= 4) return 'Psychic Mind-Reader';
+    if (attempts <= 7) return 'Binary Search Pro';
+    if (attempts <= 10) return 'Got There Eventually';
+    return 'Did you guess every number in order?';
   }
-};
+
+  UW.registerGame({
+    id: 'guess-the-number',
+    create: function () {
+      var container = null;
+      var svc = null;
+      var scope = null;
+      var state = 'idle';
+      var secret = 0;
+      var attempts = 0;
+      var history = [];
+      var feedback = 'Pick a whole number between 1 and 100.';
+      var tempEmoji = '🌡️';
+      var tempFill = 0;
+      var newRecord = false;
+
+      function renderIdle() {
+        if (!container) return;
+        var el = UW.el;
+        var best = svc.storage.get('records.guess-the-number.fewestAttempts', null);
+        var startBtn = el('button', { type: 'button', className: 'btn btn-primary btn-lg', text: 'Start Guessing' });
+        scope.on(startBtn, 'click', start);
+
+        container.replaceChildren(
+          el('div', { className: 'game-intro' },
+            UW.emoji.span('🔢', 'numbers', '[123]', 'game-hero-emoji'),
+            el('h2', { text: 'Guess the Number' }),
+            el('p', { className: 'muted', text: 'A secret whole number between 1 and 100 is chosen. Use temperature hints to find it!' }),
+            best !== null ? el('span', { className: 'record-pill', text: '🏆 Fewest Attempts: ' + best }) : null,
+            startBtn
+          )
+        );
+      }
+
+      function submitGuess(raw) {
+        if (state !== 'playing') return;
+        var trimmed = String(raw || '').trim();
+        if (!trimmed || trimmed.length > 4 || !/^-?\d+$/.test(trimmed)) {
+          feedback = 'Enter a whole number between 1 and 100';
+          svc.audio.play('error');
+          renderPlay();
+          return;
+        }
+        var guess = Number(trimmed);
+        if (!Number.isInteger(guess) || guess < 1 || guess > 100) {
+          feedback = 'Enter a whole number between 1 and 100';
+          svc.audio.play('error');
+          renderPlay();
+          return;
+        }
+
+        attempts += 1;
+        var diff = Math.abs(guess - secret);
+        if (diff === 0) {
+          history.unshift('🎯 ' + guess);
+          if (history.length > 50) history.pop();
+          finish();
+          return;
+        }
+
+        var dir = guess < secret ? 'Too low!' : 'Too high!';
+        var arrow = guess < secret ? '↑' : '↓';
+        var prox = 'Freezing cold!';
+        tempEmoji = '🥶';
+        tempFill = 15;
+        if (diff <= 5) {
+          prox = 'Scorching hot!';
+          tempEmoji = '🔥';
+          tempFill = 95;
+        } else if (diff <= 15) {
+          prox = 'Warm!';
+          tempEmoji = '🙂';
+          tempFill = 65;
+        } else if (diff <= 30) {
+          prox = 'Chilly.';
+          tempEmoji = '❄️';
+          tempFill = 35;
+        }
+
+        feedback = dir + ' ' + prox;
+        history.unshift(arrow + ' ' + guess);
+        if (history.length > 50) history.pop();
+        svc.audio.play('tap');
+        svc.announce(feedback);
+        renderPlay();
+      }
+
+      function renderPlay() {
+        if (!container) return;
+        var el = UW.el;
+        var hud = el('div', { className: 'game-hud' },
+          el('span', { text: 'Range: 1 – 100' }),
+          el('span', { text: 'Attempts: ' + attempts })
+        );
+
+        var fill = el('div', { className: 'progress-fill-scale' + (tempFill >= 90 ? ' is-coral' : tempFill >= 60 ? ' is-amber' : ' is-cyan') });
+        fill.style.transform = 'scaleX(' + (tempFill / 100).toFixed(2) + ')';
+
+        var input = el('input', {
+          type: 'text',
+          inputmode: 'numeric',
+          maxlength: '4',
+          enterkeyhint: 'go',
+          autocomplete: 'off',
+          className: 'text-input',
+          placeholder: '1–100',
+          'aria-label': 'Enter a whole number between 1 and 100'
+        });
+        UW.safety.keepInputVisible(input);
+
+        var guessBtn = el('button', { type: 'submit', className: 'btn btn-primary', text: 'Guess' });
+        var form = el('form', { className: 'hero-actions' }, input, guessBtn);
+        scope.on(form, 'submit', function (e) {
+          e.preventDefault();
+          submitGuess(input.value);
+        });
+
+        var chips = history.map(function (h) {
+          return el('span', { className: 'category-pill mono', text: h });
+        });
+
+        container.replaceChildren(
+          hud,
+          el('div', { className: 'center-stage' },
+            UW.emoji.span(tempEmoji, 'temperature', '[temp]', 'result-emoji'),
+            el('div', { className: 'progress-track progress-track-sm' }, fill),
+            el('div', { className: 'speech-bubble', text: feedback }),
+            form,
+            chips.length ? el('div', { className: 'result-stats-grid' }, chips) : null
+          )
+        );
+        input.focus({ preventScroll: true });
+      }
+
+      function finish() {
+        state = 'finished';
+        svc.audio.play('win');
+
+        var prevBest = svc.storage.get('records.guess-the-number.fewestAttempts', null);
+        newRecord = prevBest === null || attempts < prevBest;
+        if (newRecord) {
+          svc.storage.set('records.guess-the-number.fewestAttempts', attempts);
+        }
+
+        var res = getResult();
+        svc.complete(res);
+        svc.announce('Correct! Secret was ' + secret + '. ' + attempts + ' attempts. ' + res.label);
+
+        if (!container) return;
+        var el = UW.el;
+        var replayBtn = el('button', { type: 'button', className: 'btn btn-primary', text: 'Replay' });
+        var shareBtn = el('button', { type: 'button', className: 'btn btn-success', text: 'Share' });
+        var status = el('span', { className: 'muted' });
+        scope.on(replayBtn, 'click', reset);
+        scope.on(shareBtn, 'click', function () { svc.share(res.shareText, container, status); });
+
+        container.replaceChildren(
+          el('div', { className: 'result-card' },
+            UW.emoji.span('🔥', 'fire', '[win]', 'result-emoji'),
+            newRecord ? el('span', { className: 'record-pill', text: '🏆 New record!' }) : null,
+            el('div', { className: 'result-title', text: res.label }),
+            el('div', { className: 'result-stats-grid' },
+              el('span', { className: 'category-pill', text: 'Secret: ' + secret }),
+              el('span', { className: 'category-pill', text: 'Attempts: ' + attempts })
+            ),
+            el('div', { className: 'share-preview-box', text: res.shareText }),
+            status,
+            el('div', { className: 'result-actions' }, replayBtn, shareBtn, el('a', { href: '#/', className: 'btn', text: 'Back to Arcade' }))
+          )
+        );
+      }
+
+      function start() {
+        if (state === 'playing') return;
+        scope.clearAll();
+        state = 'playing';
+        secret = Math.floor(Math.random() * 100) + 1;
+        attempts = 0;
+        history = [];
+        feedback = 'Pick a whole number between 1 and 100.';
+        tempEmoji = '🌡️';
+        tempFill = 0;
+        newRecord = false;
+        svc.onStart();
+        svc.audio.play('tap');
+        renderPlay();
+      }
+
+      function reset() {
+        scope.clearAll();
+        state = 'idle';
+        renderIdle();
+      }
+
+      function destroy() {
+        if (scope) scope.dispose();
+        container = null;
+        svc = null;
+        state = 'destroyed';
+      }
+
+      function getResult() {
+        var rank = getRank(attempts);
+        return {
+          gameId: 'guess-the-number',
+          completed: state === 'finished',
+          score: attempts,
+          label: rank,
+          shareText: '🔢 I found the secret number in ' + attempts + ' guesses — ' + rank + '.',
+          stats: { attempts: attempts, secret: secret },
+          newRecord: newRecord
+        };
+      }
+
+      return {
+        init: function (c, s) {
+          container = c;
+          svc = s;
+          scope = svc.createScope();
+          renderIdle();
+        },
+        start: start,
+        reset: reset,
+        destroy: destroy,
+        getResult: getResult
+      };
+    }
+  });
+})();

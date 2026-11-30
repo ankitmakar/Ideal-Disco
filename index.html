@@ -2,9 +2,10 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>The Useless Website™ — 27-Game Comedy Arcade</title>
-  <meta name="description" content="A free, zero-backend, browser-based comedy arcade featuring 27 mini-games, harmless pranks, generators, quizzes, and The Breakup Simulator." />
+  <meta name="description" content="A free, zero-backend browser comedy arcade with 27 mini-games and The Breakup Simulator." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B9F66A'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='900' font-size='28' fill='%230F172A'%3EUW%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/layout.css" />
@@ -17,10 +18,16 @@
   <header class="site-header" role="banner">
     <div class="header-inner">
       <a href="#/" class="brand-logo" aria-label="The Useless Website Home">
-        <span class="brand-mark" aria-hidden="true">⚡</span>
+        <span class="brand-badge" aria-hidden="true">UW</span>
         <span class="brand-text">THE USELESS WEBSITE<sup class="tm">™</sup></span>
+        <span class="emoji" aria-hidden="true" data-fallback="">🎮</span>
       </a>
-      <nav class="site-nav" aria-label="Primary Navigation">
+
+      <button type="button" id="nav-menu-btn" class="btn nav-menu-btn" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation menu">
+        ☰ Menu
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Primary Navigation">
         <a href="#/" class="nav-link" data-route="home">Arcade</a>
         <a href="#/hall-of-shame" class="nav-link" data-route="hall-of-shame">Hall of Shame</a>
         <a href="#/settings" class="nav-link" data-route="settings">Settings</a>
@@ -29,11 +36,35 @@
     </div>
   </header>
 
-  <main id="app-main" class="app-main" tabindex="-1"></main>
+  <main id="app-main" class="app-main" tabindex="-1">
+    <noscript>
+      <div class="panel">
+        <h1>JavaScript is required</h1>
+        <p>The Useless Website™ runs entirely in your browser and needs JavaScript enabled to play the 27 mini-games.</p>
+      </div>
+    </noscript>
+  </main>
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
   <div id="aria-announcer" aria-live="polite" class="sr-only"></div>
+  <div id="aria-assertive" aria-live="assertive" class="sr-only"></div>
 
-  <script type="module" src="./js/main.js"></script>
+  <script defer src="./js/core/namespace.js"></script>
+  <script defer src="./js/core/scope.js"></script>
+  <script defer src="./js/core/storage.js"></script>
+  <script defer src="./js/core/settings.js"></script>
+  <script defer src="./js/core/audio.js"></script>
+  <script defer src="./js/core/achievements.js"></script>
+  <script defer src="./js/core/share.js"></script>
+  <script defer src="./js/core/emoji.js"></script>
+  <script defer src="./js/core/safety.js"></script>
+  <script defer src="./js/app/game-registry.js"></script>
+  <script defer src="./js/app/game-controller.js"></script>
+  <script defer src="./js/app/view-home.js"></script>
+  <script defer src="./js/app/view-hall.js"></script>
+  <script defer src="./js/app/view-settings.js"></script>
+  <script defer src="./js/app/view-about.js"></script>
+  <script defer src="./js/app/router.js"></script>
+  <script defer src="./js/app/main.js"></script>
 </body>
 </html>

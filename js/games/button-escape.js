@@ -1,179 +1,299 @@
-// Game 06: Button Escape
-import { el } from '../ui-helpers.js';
+(function () {
+  'use strict';
 
-export default {
-  id: 'button-escape',
-  init(container, services) {
-    this.container = container;
-    this.services = services;
-    this.state = 'idle';
-    this.hits = 0;
-    this.misses = 0;
-    this.countdownId = null;
-    this.teleportId = null;
-    this.keyHandler = null;
-    this.renderIdle();
-  },
+  var UW = window.UW;
 
-  renderIdle() {
-    if (!this.container) return;
-    const best = this.services.storage.getRecord(this.id).bestHits || 0;
-    this.container.replaceChildren(
-      el('div', { className: 'game-intro' },
-        el('div', { style: { fontSize: '3rem' }, 'aria-hidden': 'true' }, '🎯'),
-        el('h2', {}, 'Button Escape'),
-        el('p', { className: 'muted' }, 'Catch the shrinking, teleporting target button as many times as possible in 15.0 seconds. Keyboard users: press Space/Enter during the green LOCKED pulse!'),
-        el('p', { className: 'category-pill' }, `Personal Best: ${best} hits`),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary btn-lg',
-          onClick: () => this.start()
-        }, 'Start 15s Round')
-      )
-    );
-  },
+  UW.registerGame({
+    id: 'button-escape',
+    create: function () {
+      var container = null;
+      var svc = null;
+      var scope = null;
+      var state = 'idle';
+      var hits = 0;
+      var misses = 0;
+      var remainingMs = 15000;
+      var rafId = 0;
+      var teleportTid = 0;
+      var lastHudUpdateMs = 0;
+      var prevCenter = null;
+      var newRecord = false;
+      var timeEl = null;
+      var hitsEl = null;
+      var missesEl = null;
+      var arenaEl = null;
+      var targetBtn = null;
 
-  start() {
-    if (this.state === 'playing') return;
-    this.clearTimers();
-    this.state = 'playing';
-    this.hits = 0;
-    this.misses = 0;
-    this.services.onStart();
-    this.services.audio.click();
+      function getLabel(h) {
+        if (h <= 9) return 'Warming Up';
+        if (h <= 19) return 'Quick Fingers';
+        return 'Button Whisperer';
+      }
 
-    const best = this.services.storage.getRecord(this.id).bestHits || 0;
-    const timeEl = el('span', {}, 'Time Left: 15.0s');
-    const hitsEl = el('span', {}, 'Hits: 0');
-    const missesEl = el('span', {}, 'Misses: 0');
-    const bestEl = el('span', {}, `Best: ${best}`);
-    const hud = el('div', { className: 'game-hud' }, timeEl, hitsEl, missesEl, bestEl);
+      function renderIdle() {
+        if (!container) return;
+        var el = UW.el;
+        var best = svc.storage.get('records.button-escape.bestHits', null);
+        var startBtn = el('button', { type: 'button', className: 'btn btn-primary btn-lg', text: 'Start 15s Round' });
+        scope.on(startBtn, 'click', start);
 
-    const target = el('button', {
-      type: 'button',
-      className: 'escape-target',
-      style: { width: '110px', left: '20px', top: '20px' }
-    }, 'CATCH ME!');
+        container.replaceChildren(
+          el('div', { className: 'game-intro' },
+            UW.emoji.span('🎯', 'target', '[target]', 'game-hero-emoji'),
+            el('h2', { text: 'Button Escape' }),
+            el('p', { className: 'muted', text: 'Catch the shrinking, teleporting CATCH ME! button as many times as you can in 15 seconds.' }),
+            best !== null ? el('span', { className: 'record-pill', text: '🏆 Best: ' + best + ' hits' }) : null,
+            startBtn
+          )
+        );
+      }
 
-    const arena = el('div', { className: 'escape-arena' }, target);
+      function moveTarget() {
+        if (!arenaEl || !targetBtn || state !== 'playing') return;
+        var w = Math.max(64, 110 - Math.floor(hits / 3) * 8);
+        targetBtn.style.width = w + 'px';
 
-    const moveTarget = () => {
-      if (this.state !== 'playing') return;
-      const w = Math.max(64, 110 - Math.floor(this.hits / 3) * 8);
-      target.style.width = `${w}px`;
-      const maxX = Math.max(8, (arena.clientWidth || 320) - w - 8);
-      const maxY = Math.max(8, (arena.clientHeight || 320) - 44 - 8);
-      const x = Math.floor(8 + Math.random() * (maxX - 8));
-      const y = Math.floor(8 + Math.random() * (maxY - 8));
-      target.style.left = `${x}px`;
-      target.style.top = `${y}px`;
-    };
+        var arenaW = arenaEl.clientWidth || 300;
+        var arenaH = arenaEl.clientHeight || 260;
+        var maxX = Math.max(6, arenaW - w - 6);
+        var maxY = Math.max(6, arenaH - 44 - 6);
 
-    const scheduleAutoMove = () => {
-      clearTimeout(this.teleportId);
-      const autoMoveMs = Math.max(1100, 2200 - this.hits * 75);
-      this.teleportId = setTimeout(() => {
+        var chosenX = 6;
+        var chosenY = 6;
+        for (var i = 0; i < 10; i += 1) {
+          var cx = Math.floor(6 + Math.random() * Math.max(1, maxX - 6));
+          var cy = Math.floor(6 + Math.random() * Math.max(1, maxY - 6));
+          var centerX = cx + w / 2;
+          var centerY = cy + 22;
+          if (!prevCenter) {
+            chosenX = cx;
+            chosenY = cy;
+            break;
+          }
+          var dx = centerX - prevCenter.x;
+          var dy = centerY - prevCenter.y;
+          if (dx * dx + dy * dy >= 6400) { // >= 80px away
+            chosenX = cx;
+            chosenY = cy;
+            break;
+          }
+          chosenX = cx;
+          chosenY = cy;
+        }
+
+        prevCenter = { x: chosenX + w / 2, y: chosenY + 22 };
+        targetBtn.style.left = chosenX + 'px';
+        targetBtn.style.top = chosenY + 'px';
+      }
+
+      function scheduleTeleport() {
+        scope.clear(teleportTid);
+        var delay = Math.max(1100, 2200 - hits * 75);
+        teleportTid = scope.timeout(function () {
+          if (state !== 'playing') return;
+          moveTarget();
+          scheduleTeleport();
+        }, delay);
+      }
+
+      function runLoop() {
+        scope.clear(rafId);
+        lastHudUpdateMs = 0;
+        rafId = scope.raf(function (dt, now) {
+          if (state !== 'playing') return;
+          remainingMs = Math.max(0, remainingMs - dt);
+          if (now - lastHudUpdateMs >= 100 || remainingMs === 0) {
+            lastHudUpdateMs = now;
+            if (timeEl) timeEl.textContent = '⏱ ' + (remainingMs / 1000).toFixed(1) + 's';
+          }
+          if (remainingMs <= 0) {
+            finish();
+          }
+        });
+      }
+
+      function renderPlay() {
+        if (!container) return;
+        var el = UW.el;
+        var best = svc.storage.get('records.button-escape.bestHits', 0);
+
+        timeEl = el('span', { text: '⏱ 15.0s' });
+        hitsEl = el('span', { text: '✅ Hits: 0' });
+        missesEl = el('span', { text: '❌ Misses: 0' });
+        var hud = el('div', { className: 'game-hud' }, timeEl, hitsEl, missesEl, el('span', { text: '🏆 Best: ' + best }));
+
+        targetBtn = el('button', { type: 'button', className: 'escape-target', text: '🎯 CATCH ME!' });
+        arenaEl = el('div', { className: 'escape-arena' }, targetBtn);
+
+        scope.on(targetBtn, 'pointerdown', function (e) {
+          if (state !== 'playing') return;
+          e.stopPropagation();
+          if (e.pointerType !== 'mouse') {
+            e.preventDefault();
+          }
+          registerHit();
+        });
+
+        scope.on(targetBtn, 'click', function (e) {
+          if (state !== 'playing') return;
+          e.stopPropagation();
+          if (e.detail === 0) {
+            registerHit();
+          }
+        });
+
+        scope.on(arenaEl, 'pointerdown', function (e) {
+          if (state !== 'playing') return;
+          if (e.target === arenaEl) {
+            misses += 1;
+            svc.audio.play('lose');
+            if (missesEl) missesEl.textContent = '❌ Misses: ' + misses;
+          }
+        });
+
+        container.replaceChildren(hud, arenaEl);
         moveTarget();
-        scheduleAutoMove();
-      }, autoMoveMs);
-    };
-
-    const registerHit = (e) => {
-      if (e) e.stopPropagation();
-      if (this.state !== 'playing') return;
-      this.hits += 1;
-      this.services.audio.click();
-      hitsEl.textContent = `Hits: ${this.hits}`;
-      moveTarget();
-      scheduleAutoMove();
-    };
-
-    target.addEventListener('click', registerHit);
-    arena.addEventListener('click', (e) => {
-      if (e.target === arena && this.state === 'playing') {
-        this.misses += 1;
-        this.services.audio.boop();
-        missesEl.textContent = `Misses: ${this.misses}`;
+        scheduleTeleport();
+        targetBtn.focus();
       }
-    });
 
-    this.container.replaceChildren(hud, arena);
-    moveTarget();
-    scheduleAutoMove();
-    target.focus();
-
-    const startMs = performance.now();
-    this.countdownId = setInterval(() => {
-      const remaining = Math.max(0, 15 - (performance.now() - startMs) / 1000);
-      timeEl.textContent = `Time Left: ${remaining.toFixed(1)}s`;
-      if (remaining <= 0) {
-        this.finish();
+      function registerHit() {
+        if (state !== 'playing') return;
+        hits += 1;
+        svc.audio.play('tap');
+        if (hitsEl) hitsEl.textContent = '✅ Hits: ' + hits;
+        moveTarget();
+        scheduleTeleport();
       }
-    }, 50);
-  },
 
-  finish() {
-    this.clearTimers();
-    this.state = 'finished';
-    this.services.audio.success();
+      function finish() {
+        scope.clear(rafId);
+        scope.clear(teleportTid);
+        rafId = 0;
+        teleportTid = 0;
+        state = 'finished';
+        if (targetBtn) {
+          targetBtn.disabled = true;
+          targetBtn.tabIndex = -1;
+        }
+        svc.audio.play('win');
 
-    const prevBest = this.services.storage.getRecord(this.id).bestHits || 0;
-    if (this.hits > prevBest) {
-      this.services.storage.updateRecord(this.id, { bestHits: this.hits });
+        var prevBest = svc.storage.get('records.button-escape.bestHits', null);
+        newRecord = prevBest === null || hits > prevBest;
+        if (newRecord) {
+          svc.storage.set('records.button-escape.bestHits', hits);
+        }
+
+        var res = getResult();
+        svc.complete(res);
+        svc.announce('Time up! ' + hits + ' hits with ' + res.stats.accuracy + '% accuracy.');
+
+        if (!container) return;
+        var el = UW.el;
+        var replayBtn = el('button', { type: 'button', className: 'btn btn-primary', text: 'Replay' });
+        var shareBtn = el('button', { type: 'button', className: 'btn btn-success', text: 'Share' });
+        var status = el('span', { className: 'muted' });
+        scope.on(replayBtn, 'click', reset);
+        scope.on(shareBtn, 'click', function () { svc.share(res.shareText, container, status); });
+
+        container.replaceChildren(
+          el('div', { className: 'result-card' },
+            UW.emoji.span('🎯', 'target', '[target]', 'result-emoji'),
+            newRecord ? el('span', { className: 'record-pill', text: '🏆 New record!' }) : null,
+            el('div', { className: 'result-title', text: res.label }),
+            el('div', { className: 'result-stats-grid' },
+              el('span', { className: 'category-pill', text: 'Hits: ' + hits }),
+              el('span', { className: 'category-pill', text: 'Misses: ' + misses }),
+              el('span', { className: 'category-pill', text: 'Accuracy: ' + res.stats.accuracy + '%' })
+            ),
+            el('div', { className: 'share-preview-box', text: res.shareText }),
+            status,
+            el('div', { className: 'result-actions' }, replayBtn, shareBtn, el('a', { href: '#/', className: 'btn', text: 'Back to Arcade' }))
+          )
+        );
+      }
+
+      function start() {
+        if (state === 'playing') return;
+        scope.clearAll();
+        state = 'playing';
+        hits = 0;
+        misses = 0;
+        remainingMs = 15000;
+        prevCenter = null;
+        newRecord = false;
+        svc.onStart();
+        svc.audio.play('tap');
+        svc.announce('15 seconds started! Catch the button!');
+        renderPlay();
+        runLoop();
+      }
+
+      function pause() {
+        if (state !== 'playing') return;
+        scope.clear(rafId);
+        scope.clear(teleportTid);
+        rafId = 0;
+        teleportTid = 0;
+        state = 'paused';
+      }
+
+      function resume() {
+        if (state !== 'paused') return;
+        state = 'playing';
+        scheduleTeleport();
+        runLoop();
+      }
+
+      function reset() {
+        scope.clearAll();
+        state = 'idle';
+        hits = 0;
+        misses = 0;
+        remainingMs = 15000;
+        renderIdle();
+      }
+
+      function destroy() {
+        if (scope) scope.dispose();
+        container = null;
+        svc = null;
+        arenaEl = null;
+        targetBtn = null;
+        timeEl = null;
+        hitsEl = null;
+        missesEl = null;
+        state = 'destroyed';
+      }
+
+      function getResult() {
+        var total = hits + misses;
+        var acc = total === 0 ? 0 : Math.round((hits / total) * 100);
+        return {
+          gameId: 'button-escape',
+          completed: state === 'finished',
+          score: hits,
+          label: getLabel(hits),
+          shareText: '🎯 I caught the button ' + hits + ' times in 15s (' + acc + '% accuracy) on The Useless Website.',
+          stats: { hits: hits, misses: misses, accuracy: acc },
+          newRecord: newRecord
+        };
+      }
+
+      return {
+        init: function (c, s) {
+          container = c;
+          svc = s;
+          scope = svc.createScope();
+          renderIdle();
+        },
+        start: start,
+        pause: pause,
+        resume: resume,
+        reset: reset,
+        destroy: destroy,
+        getResult: getResult
+      };
     }
-
-    const total = this.hits + this.misses;
-    const accuracy = total === 0 ? 0 : Math.round((this.hits / total) * 100);
-    const res = this.getResult();
-    this.services.onFinish(res);
-    this.services.announce(`Time is up! ${this.hits} hits with ${accuracy}% accuracy.`);
-
-    if (!this.container) return;
-    this.container.replaceChildren(
-      el('div', { className: 'result-card' },
-        el('div', { style: { fontSize: '2.5rem' } }, '🎯'),
-        el('div', { className: 'result-title' }, `${this.hits} Hits in 15 Seconds!`),
-        el('p', { className: 'mono' }, `Misses: ${this.misses} • Accuracy: ${accuracy}%`),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary',
-          onClick: () => this.reset()
-        }, 'Play Again')
-      )
-    );
-  },
-
-  clearTimers() {
-    clearInterval(this.countdownId);
-    clearTimeout(this.teleportId);
-    this.countdownId = null;
-    this.teleportId = null;
-  },
-
-  reset() {
-    this.clearTimers();
-    this.state = 'idle';
-    this.hits = 0;
-    this.misses = 0;
-    this.renderIdle();
-  },
-
-  destroy() {
-    this.clearTimers();
-    this.container = null;
-    this.services = null;
-  },
-
-  getResult() {
-    const total = this.hits + this.misses;
-    const accuracy = total === 0 ? 0 : Math.round((this.hits / total) * 100);
-    return {
-      gameId: this.id,
-      completed: this.state === 'finished',
-      score: this.hits,
-      label: `${this.hits} Hits (${accuracy}% accuracy)`,
-      shareText: `I caught the escaping button ${this.hits} times (${accuracy}% accuracy) in Button Escape on The Useless Website™!`,
-      stats: { hits: this.hits, misses: this.misses, accuracy }
-    };
-  }
-};
+  });
+})();

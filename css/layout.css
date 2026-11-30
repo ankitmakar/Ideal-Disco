@@ -1,48 +1,55 @@
-/* Header, Hero, Responsive Grid & Stage Layouts */
+/* Header, Hero, Responsive Grid & Stage Shell */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 100;
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
+  border-bottom: 2px solid var(--border-subtle);
 }
 
 .header-inner {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 12px 16px;
+  padding: 10px 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  font-size: 1rem;
+  min-height: 44px;
 }
 
-.brand-mark {
+.brand-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-primary);
-  color: var(--btn-text-on-primary);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--accent-success);
+  color: #0F172A;
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 0.82rem;
+  border: 2px solid #0F172A;
 }
 
 .tm {
   font-size: 0.65em;
-  color: var(--accent-success);
-  margin-left: 2px;
+  color: var(--accent-romance);
+  margin-left: 1px;
+}
+
+.nav-menu-btn {
+  display: none;
 }
 
 .site-nav {
@@ -54,23 +61,42 @@
 .nav-link {
   min-height: 44px;
   padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.92rem;
   color: var(--text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  border: 2px solid transparent;
 }
 
-.nav-link:hover,
 .nav-link.active {
   background: var(--bg-raised);
   color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
-.nav-link.active {
-  border: 1px solid var(--accent-primary);
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    background: var(--bg-raised);
+    color: var(--text-primary);
+  }
+}
+
+@media (max-width: 479px) {
+  .nav-menu-btn {
+    display: inline-flex;
+  }
+  .site-nav {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .site-nav.open {
+    display: flex;
+  }
 }
 
 .app-main {
@@ -78,63 +104,71 @@
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 16px 56px;
+  padding: 20px 14px 56px;
 }
 
-/* Hero Spotlight */
+/* Indie Arcade Hero Banner */
 .hero-spotlight {
-  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-raised) 100%);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: 28px;
-  margin-bottom: 24px;
+  box-shadow: var(--hard-shadow);
+  padding: 24px;
+  margin-bottom: 22px;
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 24px;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 22px;
   align-items: center;
-  box-shadow: var(--shadow-md);
 }
 
-.hero-badge {
+.hero-kicker {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 111, 174, 0.16);
+  background: var(--bg-raised);
   color: var(--accent-romance);
-  border: 1px solid var(--accent-romance);
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-bottom: 12px;
-}
-
-.hero-title {
-  font-size: clamp(1.6rem, 3vw, 2.3rem);
-  line-height: 1.15;
+  border: 1.5px solid var(--accent-romance);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   margin-bottom: 10px;
 }
 
 .hero-desc {
   color: var(--text-secondary);
-  margin-bottom: 20px;
-  max-width: 58ch;
+  margin-bottom: 18px;
+  max-width: 56ch;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
 .hero-preview {
   background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.hero-preview-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 /* Filter Toolbar */
@@ -144,7 +178,7 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .filter-chips {
@@ -154,17 +188,17 @@
 }
 
 .search-wrap {
-  flex: 1 1 240px;
-  max-width: 340px;
+  flex: 1 1 220px;
+  max-width: 320px;
 }
 
 .search-input {
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--border-subtle);
   color: var(--text-primary);
 }
 
@@ -172,10 +206,10 @@
 .games-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1439px) {
   .games-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -190,22 +224,25 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 399px) {
   .games-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 479px) {
   .hero-spotlight {
-    padding: 18px;
+    padding: 16px;
   }
 }
 
-/* Game Shell View */
+/* Game Shell */
 .game-shell {
-  max-width: 820px;
+  max-width: 720px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .game-shell-top {
@@ -213,17 +250,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .game-header-card {
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 18px 20px;
+  padding: 16px 18px;
 }
 
-.game-header-meta {
+.game-header-title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -232,15 +269,43 @@
   margin-bottom: 6px;
 }
 
+.game-stage-wrap {
+  position: relative;
+}
+
 .game-stage {
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: 24px;
-  min-height: 360px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--hard-shadow);
+  padding: 20px;
+  min-height: 320px;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+@media (max-width: 479px) {
+  .game-stage {
+    padding: 14px;
+  }
+}
+
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(16, 16, 24, 0.88);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
 }
 
 .game-footer-bar {
@@ -248,25 +313,26 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 12px 14px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
 
 .game-footer-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+  align-items: center;
 }
 
-/* Dashboard / Settings / About Grids */
+/* Dashboard Grids */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 24px;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 @media (max-width: 900px) {
@@ -275,7 +341,7 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 440px) {
   .stats-grid {
     grid-template-columns: 1fr;
   }

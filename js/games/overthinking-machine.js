@@ -1,144 +1,175 @@
-// Game 07: Overthinking Machine
-import { el } from '../ui-helpers.js';
-import { OVERTHINKING_CHAINS } from '../data/overthinking.js';
+(function () {
+  'use strict';
 
-const LEVEL_LABELS = [
-  'Level 1: Mild Concern',
-  'Level 2: 3 AM Spiral',
-  'Level 3: Full Cinematic Catastrophe'
-];
+  var UW = window.UW;
 
-export default {
-  id: 'overthinking-machine',
-  init(container, services) {
-    this.container = container;
-    this.services = services;
-    this.state = 'idle';
-    this.recentIds = [];
-    this.currentChain = null;
-    this.tierIndex = 0;
-    this.startedNotified = false;
-    this.render();
-  },
+  var LEVEL_BADGES = [
+    '😟 Level 1 · Mild Concern',
+    '😰 Level 2 · 3 AM Spiral',
+    '😱 Level 3 · Full Cinematic Catastrophe'
+  ];
 
-  start() {
-    if (this.state === 'playing') return;
-    this.state = 'playing';
-    if (!this.startedNotified) {
-      this.startedNotified = true;
-      this.services.onStart();
-    }
-    this.pickNewThought();
-  },
+  UW.registerGame({
+    id: 'overthinking-machine',
+    create: function () {
+      var container = null;
+      var svc = null;
+      var scope = null;
+      var state = 'idle';
+      var recentIds = [];
+      var currentChain = null;
+      var tierIndex = 0;
+      var thoughtsGenerated = 0;
+      var maxLevelReached = 1;
+      var started = false;
 
-  pickNewThought() {
-    const available = OVERTHINKING_CHAINS.filter((c) => !this.recentIds.includes(c.id));
-    const pool = available.length > 0 ? available : OVERTHINKING_CHAINS;
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
-    this.recentIds.push(chosen.id);
-    if (this.recentIds.length > 5) this.recentIds.shift();
-    this.currentChain = chosen;
-    this.tierIndex = 0;
-    this.services.onFinish(this.getResult());
-    this.render();
-  },
-
-  render() {
-    if (!this.container) return;
-
-    const badge = el('span', { className: 'category-pill' },
-      this.currentChain ? LEVEL_LABELS[this.tierIndex] : 'Ready to Overthink'
-    );
-
-    const thoughtText = el('p', {
-      style: { fontSize: '1.15rem', fontWeight: '700', margin: '12px 0' }
-    }, this.currentChain
-      ? this.currentChain.tiers[this.tierIndex]
-      : 'Click "Generate New Thought" to start a 3 AM spiral.');
-
-    const copyAreaHost = el('div', {});
-    const copyStatus = el('span', { className: 'muted', style: { fontSize: '0.85rem' } }, '');
-
-    const card = el('div', { className: 'panel-raised', style: { width: '100%', maxWidth: '580px', textAlign: 'center' } },
-      badge,
-      thoughtText,
-      copyStatus,
-      copyAreaHost
-    );
-
-    const generateBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-primary',
-      onClick: () => {
-        this.services.audio.click();
-        if (this.state !== 'playing') {
-          this.start();
-        } else {
-          this.pickNewThought();
+      function pickNewChain() {
+        var chains = UW.data.overthinking || [];
+        var avail = [];
+        for (var i = 0; i < chains.length; i += 1) {
+          if (recentIds.indexOf(chains[i].id) === -1) avail.push(chains[i]);
         }
-        this.services.announce(this.currentChain.tiers[0]);
+        var pool = avail.length > 0 ? avail : chains;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        recentIds.push(pick.id);
+        if (recentIds.length > 5) recentIds.shift();
+
+        currentChain = pick;
+        tierIndex = 0;
+        thoughtsGenerated += 1;
+        if (thoughtsGenerated >= 3) {
+          state = 'finished';
+          svc.complete(getResult());
+        }
+        svc.announce(pick.tiers[0]);
+        render();
       }
-    }, 'Generate New Thought');
 
-    const worseBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-romance',
-      disabled: !this.currentChain || this.tierIndex >= 2,
-      onClick: () => {
-        if (!this.currentChain || this.tierIndex >= 2) return;
-        this.tierIndex += 1;
-        this.services.audio.boop();
-        this.services.onFinish(this.getResult());
-        this.render();
-        this.services.announce(`${LEVEL_LABELS[this.tierIndex]}: ${this.currentChain.tiers[this.tierIndex]}`);
+      function render() {
+        if (!container) return;
+        var el = UW.el;
+
+        var visibleTiers = [];
+        if (currentChain) {
+          for (var i = 0; i <= tierIndex; i += 1) {
+            visibleTiers.push(
+              el('div', { className: 'panel', text: LEVEL_BADGES[i] + ': ' + currentChain.tiers[i] })
+            );
+          }
+        } else {
+          visibleTiers.push(el('p', { className: 'muted', text: 'Press "Generate New Thought" to start a 3 AM spiral.' }));
+        }
+
+        var copyStatus = el('span', { className: 'muted' });
+        var card = el('div', { className: 'panel-raised', 'aria-live': 'polite' },
+          UW.emoji.span('🌀', 'spiral', '[spiral]'),
+          ' ',
+          UW.emoji.span('💭', 'thought', '[thought]'),
+          el('p', { className: 'muted', text: 'Thoughts generated: ' + thoughtsGenerated + (thoughtsGenerated < 3 ? ' (3 to complete)' : ' ✓') }),
+          visibleTiers,
+          copyStatus
+        );
+
+        var genBtn = el('button', { type: 'button', className: 'btn btn-primary', text: 'Generate New Thought' });
+        var worseBtn = el('button', {
+          type: 'button',
+          className: 'btn btn-romance',
+          disabled: !currentChain || tierIndex >= 2,
+          text: 'Make It Worse 🔥'
+        });
+        var copyBtn = el('button', {
+          type: 'button',
+          className: 'btn',
+          disabled: !currentChain,
+          text: 'Copy Thought'
+        });
+
+        scope.on(genBtn, 'click', function () {
+          svc.audio.play('tap');
+          if (!started) start();
+          else pickNewChain();
+        });
+
+        scope.on(worseBtn, 'click', function () {
+          if (!currentChain || tierIndex >= 2) return;
+          tierIndex += 1;
+          if (tierIndex + 1 > maxLevelReached) maxLevelReached = tierIndex + 1;
+          svc.audio.play('lose');
+          svc.announce(LEVEL_BADGES[tierIndex] + ': ' + currentChain.tiers[tierIndex]);
+          if (thoughtsGenerated >= 3) svc.complete(getResult());
+          render();
+        });
+
+        scope.on(copyBtn, 'click', function () {
+          if (!currentChain) return;
+          svc.audio.play('tap');
+          var lines = [];
+          for (var k = 0; k <= tierIndex; k += 1) {
+            lines.push(LEVEL_BADGES[k] + ': ' + currentChain.tiers[k]);
+          }
+          svc.share(lines.join('\n'), card, copyStatus);
+        });
+
+        container.replaceChildren(
+          el('div', { className: 'center-stage' },
+            card,
+            el('div', { className: 'hero-actions' }, genBtn, worseBtn, copyBtn)
+          )
+        );
       }
-    }, 'Make It Worse 🔥');
 
-    const copyBtn = el('button', {
-      type: 'button',
-      className: 'btn',
-      disabled: !this.currentChain,
-      onClick: () => {
-        if (!this.currentChain) return;
-        this.services.audio.click();
-        const full = `${LEVEL_LABELS[this.tierIndex]}: ${this.currentChain.tiers[this.tierIndex]}`;
-        this.services.copyText(full, copyAreaHost, copyStatus);
+      function start() {
+        if (!started) {
+          started = true;
+          state = 'playing';
+          svc.onStart();
+        }
+        pickNewChain();
       }
-    }, 'Copy Thought');
 
-    const controls = el('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' } },
-      generateBtn,
-      worseBtn,
-      copyBtn
-    );
+      function reset() {
+        scope.clearAll();
+        state = 'idle';
+        currentChain = null;
+        tierIndex = 0;
+        thoughtsGenerated = 0;
+        maxLevelReached = 1;
+        started = false;
+        render();
+      }
 
-    this.container.replaceChildren(
-      el('div', { className: 'center-stage' }, card, controls)
-    );
-  },
+      function destroy() {
+        if (scope) scope.dispose();
+        container = null;
+        svc = null;
+        state = 'destroyed';
+      }
 
-  reset() {
-    this.state = 'idle';
-    this.currentChain = null;
-    this.tierIndex = 0;
-    this.startedNotified = false;
-    this.render();
-  },
+      function getResult() {
+        var tier3 = currentChain ? currentChain.tiers[2] : '';
+        return {
+          gameId: 'overthinking-machine',
+          completed: thoughtsGenerated >= 3,
+          score: thoughtsGenerated,
+          label: 'Certified Overthinker (Level ' + maxLevelReached + ')',
+          shareText: tier3 ? ('🌀 Tier 3 thought unlocked: ' + tier3) : '',
+          stats: { thoughtsGenerated: thoughtsGenerated, maxLevelReached: maxLevelReached },
+          newRecord: false
+        };
+      }
 
-  destroy() {
-    this.container = null;
-    this.services = null;
-  },
-
-  getResult() {
-    const text = this.currentChain ? this.currentChain.tiers[this.tierIndex] : '';
-    return {
-      gameId: this.id,
-      completed: Boolean(this.currentChain),
-      score: this.tierIndex + 1,
-      label: LEVEL_LABELS[this.tierIndex],
-      shareText: text ? `3 AM Overthinking Machine (${LEVEL_LABELS[this.tierIndex]}): "${text}"` : '',
-      stats: { tier: this.tierIndex + 1 }
-    };
-  }
-};
+      return {
+        init: function (c, s) {
+          container = c;
+          svc = s;
+          scope = svc.createScope();
+          render();
+        },
+        start: start,
+        reset: reset,
+        destroy: destroy,
+        getResult: getResult
+      };
+    }
+  });
+})();

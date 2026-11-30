@@ -1,127 +1,183 @@
-// Game 17: IQ Test (No Correct Answers)
-import { el } from '../ui-helpers.js';
-import { IQ_QUESTIONS, resolveIqTitle } from '../data/quizzes.js';
+(function () {
+  'use strict';
 
-export default {
-  id: 'iq-test',
-  init(container, services) {
-    this.container = container;
-    this.services = services;
-    this.state = 'idle';
-    this.qIndex = 0;
-    this.totalScore = 0;
-    this.title = '';
-    this.renderIdle();
-  },
+  var UW = window.UW;
 
-  renderIdle() {
-    if (!this.container) return;
-    this.container.replaceChildren(
-      el('div', { className: 'game-intro' },
-        el('div', { style: { fontSize: '3rem' }, 'aria-hidden': 'true' }, '🥔'),
-        el('h2', {}, 'IQ Test (No Correct Answers)'),
-        el('p', { className: 'muted' }, '5 deeply nonsensical questions. Satirical comedy only — definitely NOT a real intelligence test.'),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary btn-lg',
-          onClick: () => this.start()
-        }, 'Begin Nonsense Exam')
-      )
-    );
-  },
+  UW.registerGame({
+    id: 'iq-test',
+    create: function () {
+      var container = null;
+      var svc = null;
+      var scope = null;
+      var state = 'idle';
+      var qIndex = 0;
+      var total = 0;
+      var titleInfo = null;
+      var locked = false;
+      var advTid = 0;
 
-  start() {
-    if (this.state === 'playing') return;
-    this.state = 'playing';
-    this.qIndex = 0;
-    this.totalScore = 0;
-    this.title = '';
-    this.services.onStart();
-    this.services.audio.click();
-    this.renderQuestion();
-  },
+      function disclaimerNode() {
+        return UW.el('p', { className: 'category-pill', text: '🧪 This is NOT a real intelligence test.' });
+      }
 
-  renderQuestion() {
-    if (!this.container) return;
-    const q = IQ_QUESTIONS[this.qIndex];
-    const hud = el('div', { className: 'game-hud' },
-      el('span', {}, `Question ${this.qIndex + 1} / ${IQ_QUESTIONS.length}`),
-      el('span', { className: 'muted' }, 'No Wrong Answers')
-    );
+      function renderIdle() {
+        if (!container) return;
+        var el = UW.el;
+        var startBtn = el('button', { type: 'button', className: 'btn btn-primary btn-lg', text: 'Start Nonsense Test' });
+        scope.on(startBtn, 'click', start);
 
-    const choices = el('div', { className: 'choice-grid' },
-      ...q.choices.map((c, idx) =>
-        el('button', {
-          type: 'button',
-          className: 'btn choice-btn',
-          onClick: () => {
-            this.services.audio.click();
-            this.totalScore += c.pts;
-            this.qIndex += 1;
-            if (this.qIndex >= IQ_QUESTIONS.length) {
-              this.finish();
-            } else {
-              this.renderQuestion();
-            }
+        container.replaceChildren(
+          el('div', { className: 'game-intro' },
+            UW.emoji.span('🥔', 'potato', '[potato]', 'game-hero-emoji'),
+            el('h2', { text: 'IQ Test (No Correct Answers)' }),
+            disclaimerNode(),
+            el('p', { className: 'muted', text: '5 absurd questions where every answer gives comedy points and a fake title.' }),
+            startBtn
+          )
+        );
+      }
+
+      function choose(c) {
+        if (state !== 'playing' || locked) return;
+        locked = true;
+        svc.audio.play('tap');
+        total += c.pts;
+        scope.clear(advTid);
+        advTid = scope.timeout(function () {
+          locked = false;
+          qIndex += 1;
+          if (qIndex >= UW.data.iqTest.QUESTIONS.length) {
+            finish();
+          } else {
+            renderQuestion();
           }
-        }, `${String.fromCharCode(65 + idx)}) ${c.label}`)
-      )
-    );
+        }, 220);
+      }
 
-    this.container.replaceChildren(
-      hud,
-      el('div', { className: 'panel-raised', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
-        el('h3', { style: { margin: 0 } }, q.prompt),
-        choices
-      )
-    );
-  },
+      function renderQuestion() {
+        if (!container) return;
+        var el = UW.el;
+        var qs = UW.data.iqTest.QUESTIONS;
+        var q = qs[qIndex];
 
-  finish() {
-    this.state = 'finished';
-    this.title = resolveIqTitle(this.totalScore);
-    this.services.audio.success();
-    const res = this.getResult();
-    this.services.onFinish(res);
-    this.services.announce(`Fake IQ Test complete! Score: ${this.totalScore}. Title: ${this.title}`);
+        var btns = q.choices.map(function (c, i) {
+          var letter = String.fromCharCode(65 + i);
+          var btn = el('button', { type: 'button', className: 'btn choice-btn' },
+            el('span', { className: 'key-badge', text: letter }),
+            el('span', { text: c.label })
+          );
+          scope.on(btn, 'click', function () { choose(c); });
+          return btn;
+        });
 
-    if (!this.container) return;
-    this.container.replaceChildren(
-      el('div', { className: 'result-card' },
-        el('div', { style: { fontSize: '2.5rem' } }, '🎓🍞'),
-        el('div', { className: 'result-title' }, this.title),
-        el('p', { className: 'mono' }, `Certified Nonsense Score: ${this.totalScore} pts`),
-        el('p', { className: 'muted', style: { fontSize: '0.85rem' } }, 'Disclaimer: 100% satirical comedy, zero scientific validity.'),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary',
-          onClick: () => this.reset()
-        }, 'Retake Exam')
-      )
-    );
-  },
+        svc.announce('Question ' + (qIndex + 1) + ' of ' + qs.length + ': ' + q.prompt);
 
-  reset() {
-    this.state = 'idle';
-    this.qIndex = 0;
-    this.totalScore = 0;
-    this.title = '';
-    this.renderIdle();
-  },
+        container.replaceChildren(
+          el('div', { className: 'game-hud' },
+            el('span', { text: '🧪 Q' + (qIndex + 1) + '/' + qs.length }),
+            disclaimerNode()
+          ),
+          el('div', { className: 'panel-raised' },
+            el('h3', { text: q.prompt }),
+            el('div', { className: 'reply-stack' }, btns)
+          )
+        );
+      }
 
-  destroy() {
-    this.container = null;
-    this.services = null;
-  },
+      function finish() {
+        state = 'finished';
+        titleInfo = UW.data.iqTest.resolveTitle(total);
+        svc.audio.play('win');
+        var res = getResult();
+        svc.complete(res);
+        svc.announce('Fake IQ: ' + total + '. Title: ' + titleInfo.title);
 
-  getResult() {
-    return {
-      gameId: this.id,
-      completed: this.state === 'finished',
-      score: this.totalScore,
-      label: this.title || 'Pending',
-      shareText: this.title ? `I scored ${this.totalScore} pts and earned "${this.title}" on the Fake IQ Test at The Useless Website™!` : '',
-      stats: { totalScore: this.totalScore, title: this.title }
-    };
-  }
-};
+        if (!container) return;
+        var el = UW.el;
+        var replayBtn = el('button', { type: 'button', className: 'btn btn-primary', text: 'Replay' });
+        var shareBtn = el('button', { type: 'button', className: 'btn btn-success', text: 'Share' });
+        var status = el('span', { className: 'muted' });
+        scope.on(replayBtn, 'click', reset);
+        scope.on(shareBtn, 'click', function () { svc.share(res.shareText, container, status); });
+
+        container.replaceChildren(
+          el('div', { className: 'result-card' },
+            UW.emoji.span(titleInfo.emoji, titleInfo.title, '[award]', 'result-emoji'),
+            disclaimerNode(),
+            el('div', { className: 'stat-value', text: 'IQ: ' + total }),
+            el('div', { className: 'result-title', text: titleInfo.title }),
+            el('div', { className: 'share-preview-box', text: res.shareText }),
+            status,
+            el('div', { className: 'result-actions' }, replayBtn, shareBtn, el('a', { href: '#/', className: 'btn', text: 'Back to Arcade' }))
+          )
+        );
+      }
+
+      function start() {
+        if (state === 'playing') return;
+        scope.clearAll();
+        state = 'playing';
+        qIndex = 0;
+        total = 0;
+        titleInfo = null;
+        locked = false;
+        svc.onStart();
+        svc.audio.play('tap');
+
+        scope.on(window, 'keydown', function (e) {
+          if (state !== 'playing' || locked) return;
+          if (e.key >= '1' && e.key <= '4') {
+            var q = UW.data.iqTest.QUESTIONS[qIndex];
+            var idx = Number(e.key) - 1;
+            if (q && q.choices[idx]) choose(q.choices[idx]);
+          }
+        });
+
+        renderQuestion();
+      }
+
+      function reset() {
+        scope.clearAll();
+        state = 'idle';
+        qIndex = 0;
+        total = 0;
+        titleInfo = null;
+        locked = false;
+        renderIdle();
+      }
+
+      function destroy() {
+        if (scope) scope.dispose();
+        container = null;
+        svc = null;
+        state = 'destroyed';
+      }
+
+      function getResult() {
+        var title = titleInfo ? titleInfo.title : 'Pending';
+        return {
+          gameId: 'iq-test',
+          completed: state === 'finished',
+          score: total,
+          label: title,
+          shareText: titleInfo ? ('🥔 My totally fake IQ is ' + total + ': ' + title + '.') : '',
+          stats: { total: total, title: title },
+          newRecord: false
+        };
+      }
+
+      return {
+        init: function (c, s) {
+          container = c;
+          svc = s;
+          scope = svc.createScope();
+          renderIdle();
+        },
+        start: start,
+        reset: reset,
+        destroy: destroy,
+        getResult: getResult
+      };
+    }
+  });
+})();

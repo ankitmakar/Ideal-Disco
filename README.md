@@ -1,34 +1,37 @@
-# The Useless Website™
+# The Useless Website™ (v4.0)
 
-A zero-backend, 100% client-side comedy arcade featuring **27 independent mini-games**, harmless pranks, generators, quizzes, puzzles, and the flagship branching narrative game **The Breakup Simulator**.
+A free, zero-backend, cross-device comedy arcade featuring **27 mini-games**, harmless pranks, generators, quizzes, puzzles, and the flagship branching narrative **The Breakup Simulator**.
 
-## Features
+## Highlights
 
-- **27 Playable Mini-Games** across 4 categories (`Clicker & Prank`, `Generators`, `Quizzes & Story`, `Arcade & Puzzle`).
-- **Flagship Hero Game**: *The Breakup Simulator* with 10 branching scenarios, 40 unique choices, story flags, biggest-mistake tracking, and 6+ endings.
-- **Zero Build Step**: Pure HTML5, CSS3, and ES2022 Modules (`<script type="module">`).
-- **Hash-Based Routing**: Works seamlessly over static HTTP servers and local files (`#/`).
-- **Local Persistence**: Theme, muted-by-default Web Audio synth SFX, reduced motion preference, personal bests, and 10 Hall of Shame achievement badges stored in `localStorage` under `uselessWebsite:v1` (with safe in-memory fallback when storage is disabled).
-- **Accessible by Default**: High-contrast tokens, `2px` `#B9F66A` `:focus-visible` outlines, `#aria-announcer` live region, full keyboard operability, and `prefers-reduced-motion` + Settings override support.
+- **Works Everywhere**: Double-click `index.html` directly (`file://`) OR deploy statically to **Vercel**, GitHub Pages, or Netlify with zero build step.
+- **Classic ES2020 Scripts (`window.UW`)**: No bundler, no frameworks, no external fonts or CDNs.
+- **Device-Safe & Cross-Device**: Pointer events (`>= 44×44 px` targets), mobile portrait & landscape layouts, keyboard navigation, automatic Lite Mode on constrained devices, hidden-tab pause/resume, and an error boundary.
+- **Emoji-Safe**: Standard Unicode 11.0 emoji with canvas detection and text fallbacks.
+- **Privacy First**: Zero tracking, zero accounts. Records and settings live locally under `uselessWebsite:v1`.
 
-## Local Setup
+## Local Run & Checks
 
-Because modern browsers block ES module imports over `file://` CORS in some setups, serve the folder with any static local server:
+Open `index.html` directly in your browser, or run any static server:
 
 ```bash
-# Python 3
 python -m http.server 8080
-
-# Or Node.js
-npx serve .
 ```
 
-Then open `http://localhost:8080` in your browser.
+Run automated content, safety, and maze checks (requires Node.js):
 
-## Project Structure
+```bash
+node tools/check-content.js
+node tools/verify-mazes.js
+```
 
-See [WALKTHROUGH.md](./WALKTHROUGH.md) for a complete developer walkthrough, module contract guide, and instructions on adding Game #28.
+## Deploy to Vercel
 
-## Privacy
+This repository is ready for one-click static deployment on Vercel:
 
-100% offline-capable client-side execution. No user accounts, no tracking cookies, no external API calls, and no personally identifiable information (PII) stored.
+1. Push to GitHub.
+2. Import the repository in [Vercel](https://vercel.com/new).
+3. Keep **Framework Preset** as `Other` and **Build Command** / **Output Directory** as default (root `.`).
+4. `vercel.json` automatically configures the HTTP `Content-Security-Policy` header from PRD v4.0 Section 13.
+
+See [WALKTHROUGH.md](./WALKTHROUGH.md) for the complete architecture guide.

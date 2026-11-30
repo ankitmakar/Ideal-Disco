@@ -1,4 +1,4 @@
-/* Base Reset, Typography, Focus Rings & Reduced Motion */
+/* Base Reset, Typography, Focus Rings, Emoji Fallbacks & Reduced Motion */
 *,
 *::before,
 *::after {
@@ -13,17 +13,27 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background-color: var(--bg-primary);
+  background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
   color: var(--text-primary);
   font-family: var(--font-sans);
   line-height: 1.5;
   display: flex;
   flex-direction: column;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  overflow-x: hidden;
 }
 
 h1, h2, h3, h4, p, ul, ol {
   margin-top: 0;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 a {
@@ -37,15 +47,21 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  font-size: 1rem; /* >=16px prevents iOS auto-zoom */
 }
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .sr-only {
@@ -82,9 +98,28 @@ button {
 
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Reduced Motion Support (System + Settings Override) */
+.emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  display: inline-block;
+  line-height: 1;
+}
+
+/* Emoji fallback when canvas test detects unsupported glyphs */
+body.no-emoji .emoji[data-fallback]:not([data-fallback=""]) {
+  font-size: 0;
+}
+
+body.no-emoji .emoji[data-fallback]:not([data-fallback=""])::after {
+  content: attr(data-fallback);
+  font-size: 0.9rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+/* Reduced Motion + Lite Mode */
 @media (prefers-reduced-motion: reduce) {
   body:not(.motion-force-off) *,
   body:not(.motion-force-off) *::before,
@@ -98,7 +133,10 @@ button {
 
 body.reduced-motion *,
 body.reduced-motion *::before,
-body.reduced-motion *::after {
+body.reduced-motion *::after,
+body.lite-mode *,
+body.lite-mode *::before,
+body.lite-mode *::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;

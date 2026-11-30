@@ -1,43 +1,46 @@
-// 4 Categories x 8 Compliments = 32 Authored Wholesome Compliments
-export const COMPLIMENT_CATEGORIES = {
-  Brainpower: [
-    'Your brain has more open tabs than Chrome, and somehow all of them are playing banger music.',
-    'If common sense were a rare collectible card, you’d have a holographic first edition.',
-    'You figure things out so smoothly that tutorial videos watch YOU for tips.',
-    'Your problem-solving skills could untangle wired earbuds in total darkness.',
-    'Even when you’re improvising, you make it look like a 14-step master plan.',
-    'Your curiosity makes every conversation 10x more interesting.',
-    'You remember the weirdest useful facts right when everyone needs them.',
-    'Your brain runs on dual-core creativity and pure determination.'
-  ],
-  'Vibes & Aura': [
-    'Plants grow slightly faster when you walk past them.',
-    'You bring the exact calming energy of finding an extra fry at the bottom of the bag.',
-    'Group chats genuinely get funnier the second you appear.',
-    'Even grumpy stray cats probably trust you on sight.',
-    'Your presence feels like green lights all the way home.',
-    'You radiate the rare comfort of a hoodie fresh out of the dryer.',
-    'People secretly feel relieved when they realize you’re on their team.',
-    'Your laugh has at least +15 healing aura for everyone nearby.'
-  ],
-  'Main Character Energy': [
-    'If life were a movie, the soundtrack would turn up every time you enter a room.',
-    'Background NPCs pause their dialogue just to admire your timing.',
-    'You survive Monday mornings like an action hero walking away from explosions.',
-    'Plot twists try to trip you up, and you turn them into character development.',
-    'Your side quests are somehow cooler than most people’s main storylines.',
-    'You have the exact confidence of someone who nails USB plugs on the first try.',
-    'Destiny checks your calendar before scheduling dramatic moments.',
-    'Even your minor inconveniences end up turning into great stories.'
-  ],
-  Random: [
-    'You are the human equivalent of the cool side of the pillow.',
-    'Baristas probably spell your name right just out of respect.',
-    'Your snack selection instincts are nothing short of elite.',
-    'You’re proof that good vibes are a renewable energy source.',
-    'If patience were an Olympic sport, you’d at least make the podium.',
-    'You make awkward silences feel completely optional.',
-    'Someone out there smiled today because of something nice you did ages ago.',
-    'You’re doing way better than your 2 AM brain gives you credit for.'
-  ]
-};
+(function () {
+  'use strict';
+
+  window.UW.registerData('compliments', {
+    '🧠 Brainpower': [
+      'Your brain has more open tabs than Chrome, and somehow all of them are playing banger music.',
+      'You could explain a group project to a houseplant and the houseplant would get an A.',
+      'Your ideas arrive like popcorn: unexpected, warm and wildly satisfying.',
+      'You solve problems like a detective who also owns a really good snack stash.',
+      'Your thoughts have better formatting than most textbooks.',
+      'You have the kind of brain that makes calculators nervous.',
+      'If curiosity were a sport, you’d have a trophy room and a gift shop.',
+      'You remember random facts at the exact moment they become useful. That’s elite.'
+    ],
+    '✨ Vibes & Aura': [
+      'Plants grow slightly faster when you walk past them.',
+      'Your aura is the color of fresh pancakes and good news.',
+      'Wi-Fi signals get stronger just because you walked in.',
+      'Your vibe is a warm blanket that also tells really good jokes.',
+      'You radiate “everything will be okay” energy.',
+      'Strangers’ dogs think you are a celebrity.',
+      'Your laugh has the power to fix at least three bad days.',
+      'Even your silence feels like a cozy playlist.'
+    ],
+    '🎬 Main Character Energy': [
+      'If life were a movie, the soundtrack would turn up every time you enter a room.',
+      'Your walk has background music, and it’s a good song.',
+      'The plot literally bends in your direction.',
+      'You enter a room and the lighting department quietly improves.',
+      'Your every Tuesday feels like a season finale.',
+      'You’re the reason the camera zooms in during emotional moments.',
+      'Side characters check with you before making big decisions.',
+      'You turn “ordinary day” into a montage with excellent editing.'
+    ],
+    '🤝 Kindness & Support': [
+      'You are the person who says “text me when you get home” and means it.',
+      'Your encouragement has saved at least a dozen group projects.',
+      'You listen like it’s your favorite podcast and the other person is the host.',
+      'You make people feel invited, even when it’s just a Tuesday.',
+      'Your kindness leaves a room warmer than it found it.',
+      'You remember the little things, which turn out to be the big things.',
+      'You’re proof that being soft and being strong are the same superpower.',
+      'People leave your conversations feeling like they grew an inch.'
+    ]
+  });
+})();

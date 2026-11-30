@@ -1,216 +1,280 @@
-// Game 05: The Nope Button
-import { el } from '../ui-helpers.js';
+(function () {
+  'use strict';
 
-const PROMPTS = [
-  'Will you admit you procrastinate?',
-  'Do you promise to close your 47 open browser tabs?',
-  'Are you going to sleep before 2 AM tonight?',
-  'Will you stop clicking useless buttons?'
-];
+  var UW = window.UW;
 
-const TAUNTS = [
-  'Too slow!',
-  'Nice try!',
-  'My cardio is unmatched!',
-  'Almost!',
-  'Missed me!',
-  'Getting dizzy...',
-  'Okay fine, I give up!'
-];
+  var QUESTIONS = [
+    'Will you admit you procrastinate?',
+    'Do you drink enough water?',
+    'Did you read the terms and conditions?',
+    'Have you ever pretended to be on your way?',
+    'Do you actually like Mondays?',
+    'Is your browser tab count under 10?'
+  ];
 
-export default {
-  id: 'nope-button',
-  init(container, services) {
-    this.container = container;
-    this.services = services;
-    this.state = 'idle';
-    this.dodges = 0;
-    this.keyboardBypass = false;
-    this.outcomeLabel = '';
-    this.promptIdx = 0;
-    this.renderIdle();
-  },
+  var TAUNTS = [
+    'Too slow!',
+    'Nice try!',
+    'My cardio is unmatched!',
+    'Almost!',
+    'Missed me!',
+    'Getting dizzy...',
+    'Okay fine, I give up!'
+  ];
 
-  renderIdle() {
-    if (!this.container) return;
-    this.container.replaceChildren(
-      el('div', { className: 'game-intro' },
-        el('div', { style: { fontSize: '3rem' }, 'aria-hidden': 'true' }, '🙅'),
-        el('h2', {}, 'The Nope Button'),
-        el('p', { className: 'muted' }, 'Try to click the NO button. It dodges up to 7 times inside the box before getting exhausted (or outsmart it with Tab!).'),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary btn-lg',
-          onClick: () => this.start()
-        }, 'Start Prank')
-      )
-    );
-  },
+  UW.registerGame({
+    id: 'nope-button',
+    create: function () {
+      var container = null;
+      var svc = null;
+      var scope = null;
+      var state = 'idle';
+      var dodges = 0;
+      var qIndex = 0;
+      var outcomeLabel = '';
+      var outcomeDesc = '';
+      var keyboardBypass = false;
 
-  start() {
-    if (this.state === 'playing') return;
-    this.state = 'playing';
-    this.dodges = 0;
-    this.keyboardBypass = false;
-    this.outcomeLabel = '';
-    this.promptIdx = Math.floor(Math.random() * PROMPTS.length);
-    this.services.onStart();
-    this.services.audio.click();
-    this.renderArena();
-  },
+      function renderIdle() {
+        if (!container) return;
+        var el = UW.el;
+        var startBtn = el('button', { type: 'button', className: 'btn btn-primary btn-lg', text: 'Start Prank' });
+        scope.on(startBtn, 'click', start);
 
-  renderArena() {
-    if (!this.container) return;
-
-    const dodgeCounter = el('span', {}, 'Dodges: 0/7');
-    const tauntEl = el('span', { className: 'muted' }, 'Dare you to click NO.');
-    const hud = el('div', { className: 'game-hud' }, dodgeCounter, tauntEl);
-
-    const promptText = el('h3', { style: { textAlign: 'center', margin: '14px 12px 0' } }, PROMPTS[this.promptIdx]);
-
-    const yesBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-success',
-      style: { position: 'absolute', left: '28px', top: '120px', minWidth: '90px' },
-      onClick: () => {
-        this.services.audio.click();
-        this.finish('Admitted defeat and clicked YES!', false);
+        container.replaceChildren(
+          el('div', { className: 'game-intro' },
+            UW.emoji.span('🙅', 'no gesture', '[no]', 'game-hero-emoji'),
+            el('h2', { text: 'The Nope Button' }),
+            el('p', { className: 'muted', text: 'Try to press NO. It dodges 7 times inside the box before surrendering (keyboard users can Tab + Enter!).' }),
+            startBtn
+          )
+        );
       }
-    }, 'YES');
 
-    const noBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-danger',
-      style: { position: 'absolute', right: '28px', top: '120px', minWidth: '90px' }
-    }, 'NO');
+      function renderArena() {
+        if (!container) return;
+        var el = UW.el;
+        var pipsEl = el('span', { className: 'nope-pips', text: 'Dodges: 0/7' });
+        var tauntEl = el('span', { className: 'muted', text: 'Try pressing NO.' });
+        var hud = el('div', { className: 'game-hud' }, pipsEl, tauntEl);
 
-    const arena = el('div', { className: 'nope-arena' }, promptText, yesBtn, noBtn);
+        var qEl = el('h3', { className: 'nope-question', text: '🙅 ' + QUESTIONS[qIndex] });
 
-    const dodgeNow = () => {
-      if (this.state !== 'playing' || this.dodges >= 7) return;
-      this.dodges += 1;
-      this.services.audio.boop();
+        var yesBtn = el('button', { type: 'button', className: 'btn btn-success nope-btn-pos', text: 'YES' });
+        var noBtn = el('button', { type: 'button', className: 'btn btn-romance nope-btn-pos nope-btn-no', text: 'NO' });
 
-      const arenaW = arena.clientWidth || 400;
-      const arenaH = arena.clientHeight || 260;
-      const noW = noBtn.offsetWidth || 90;
-      const noH = noBtn.offsetHeight || 44;
+        var arena = el('div', { className: 'nope-arena' }, qEl, yesBtn, noBtn);
+        container.replaceChildren(hud, arena);
 
-      const yesBox = {
-        x: yesBtn.offsetLeft,
-        y: yesBtn.offsetTop,
-        w: yesBtn.offsetWidth || 90,
-        h: yesBtn.offsetHeight || 44
-      };
-
-      const minY = 64;
-      const maxX = Math.max(8, arenaW - noW - 8);
-      const maxY = Math.max(minY, arenaH - noH - 8);
-
-      let chosenX = maxX;
-      let chosenY = minY;
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        const cx = Math.floor(8 + Math.random() * (maxX - 8));
-        const cy = Math.floor(minY + Math.random() * (maxY - minY));
-        const overlapsYes =
-          cx < yesBox.x + yesBox.w + 16 &&
-          cx + noW + 16 > yesBox.x &&
-          cy < yesBox.y + yesBox.h + 16 &&
-          cy + noH + 16 > yesBox.y;
-        if (!overlapsYes) {
-          chosenX = cx;
-          chosenY = cy;
-          break;
+        function placeInitial() {
+          var w = arena.clientWidth || 320;
+          if (w < 340) {
+            yesBtn.style.left = '24px';
+            yesBtn.style.top = '96px';
+            noBtn.style.left = '24px';
+            noBtn.style.top = '164px';
+          } else {
+            yesBtn.style.left = '32px';
+            yesBtn.style.top = '120px';
+            noBtn.style.left = (w - 130) + 'px';
+            noBtn.style.top = '120px';
+          }
         }
+        placeInitial();
+
+        function dodge(pointerX, pointerY) {
+          if (state !== 'playing' || dodges >= 7) return;
+          dodges += 1;
+          svc.audio.play('tap');
+
+          var arenaW = arena.clientWidth || 320;
+          var arenaH = arena.clientHeight || 260;
+          var btnW = noBtn.offsetWidth || 88;
+          var btnH = noBtn.offsetHeight || 44;
+          var qRect = { x: 0, y: 0, w: arenaW, h: Math.max(66, (qEl.offsetTop + qEl.offsetHeight + 8) || 66) };
+          var yRect = {
+            x: yesBtn.offsetLeft,
+            y: yesBtn.offsetTop,
+            w: yesBtn.offsetWidth || 88,
+            h: yesBtn.offsetHeight || 44
+          };
+
+          var maxX = Math.max(8, arenaW - btnW - 8);
+          var minY = qRect.h + 8;
+          var maxY = Math.max(minY, arenaH - btnH - 8);
+
+          var chosenX = null;
+          var chosenY = null;
+          for (var attempt = 0; attempt < 20; attempt += 1) {
+            var cx = Math.floor(8 + Math.random() * Math.max(1, maxX - 8));
+            var cy = Math.floor(minY + Math.random() * Math.max(1, maxY - minY));
+            var hitsYes =
+              cx < yRect.x + yRect.w + 16 &&
+              cx + btnW + 16 > yRect.x &&
+              cy < yRect.y + yRect.h + 16 &&
+              cy + btnH + 16 > yRect.y;
+            if (!hitsYes) {
+              chosenX = cx;
+              chosenY = cy;
+              break;
+            }
+          }
+
+          if (chosenX === null) {
+            // Fallback: corner farthest from pointer (§10.05)
+            var corners = [
+              { x: 8, y: minY },
+              { x: maxX, y: minY },
+              { x: 8, y: maxY },
+              { x: maxX, y: maxY }
+            ];
+            var bestDist = -1;
+            for (var c = 0; c < corners.length; c += 1) {
+              var dx = corners[c].x - (pointerX || 0);
+              var dy = corners[c].y - (pointerY || 0);
+              var d2 = dx * dx + dy * dy;
+              if (d2 > bestDist) {
+                bestDist = d2;
+                chosenX = corners[c].x;
+                chosenY = corners[c].y;
+              }
+            }
+          }
+
+          noBtn.style.left = chosenX + 'px';
+          noBtn.style.top = chosenY + 'px';
+
+          var pips = '';
+          for (var p = 0; p < 7; p += 1) {
+            pips += p < dodges ? '✔' : '○';
+          }
+          pipsEl.textContent = 'Dodges: ' + dodges + '/7 ' + pips;
+          tauntEl.textContent = TAUNTS[Math.min(dodges - 1, TAUNTS.length - 1)];
+          svc.announce('Dodge ' + dodges + ' of 7');
+
+          if (dodges >= 7) {
+            noBtn.className = 'btn nope-btn-pos nope-btn-no';
+            noBtn.textContent = 'NO 😴';
+          }
+        }
+
+        scope.on(yesBtn, 'click', function () {
+          svc.audio.play('win');
+          finish('Honest Hero', 'Honest Hero: the NO button is jealous.', false);
+        });
+
+        scope.on(noBtn, 'pointerenter', function (e) {
+          if (e.pointerType === 'mouse' && dodges < 7) {
+            var rect = arena.getBoundingClientRect();
+            dodge(e.clientX - rect.left, e.clientY - rect.top);
+          }
+        });
+
+        scope.on(noBtn, 'pointerdown', function (e) {
+          if (dodges < 7) {
+            e.preventDefault(); // strictly on NO button only
+            if (e.pointerType !== 'mouse') {
+              var rect = arena.getBoundingClientRect();
+              dodge(e.clientX - rect.left, e.clientY - rect.top);
+            }
+          }
+        });
+
+        scope.on(noBtn, 'click', function (e) {
+          if (e.detail === 0 && dodges < 7) {
+            svc.audio.play('win');
+            finish('Keyboard Ninja', 'Keyboard Ninja: You bypassed the prank!', true);
+            return;
+          }
+          if (dodges >= 7) {
+            svc.audio.play('win');
+            finish('Persistence Pays', 'Persistence Pays: NO surrendered after 7 dodges.', false);
+          }
+        });
       }
 
-      noBtn.style.right = 'auto';
-      noBtn.style.left = `${chosenX}px`;
-      noBtn.style.top = `${chosenY}px`;
+      function finish(label, desc, kbBypass) {
+        state = 'finished';
+        outcomeLabel = label;
+        outcomeDesc = desc;
+        keyboardBypass = kbBypass;
+        var res = getResult();
+        svc.complete(res);
+        svc.announce(desc);
 
-      const taunt = TAUNTS[Math.min(this.dodges - 1, TAUNTS.length - 1)];
-      dodgeCounter.textContent = `Dodges: ${this.dodges}/7`;
-      tauntEl.textContent = taunt;
+        if (!container) return;
+        var el = UW.el;
+        var replayBtn = el('button', { type: 'button', className: 'btn btn-primary', text: 'Replay' });
+        var shareBtn = el('button', { type: 'button', className: 'btn btn-success', text: 'Share' });
+        var status = el('span', { className: 'muted' });
+        scope.on(replayBtn, 'click', reset);
+        scope.on(shareBtn, 'click', function () { svc.share(res.shareText, container, status); });
 
-      if (this.dodges >= 7) {
-        noBtn.className = 'btn';
-        noBtn.textContent = 'NO (Tired)';
-        this.services.announce('The NO button is exhausted and surrendered!');
+        container.replaceChildren(
+          el('div', { className: 'result-card' },
+            UW.emoji.span(kbBypass ? '👤' : '🏳️', 'outcome', '[flag]', 'result-emoji'),
+            el('div', { className: 'result-title', text: label }),
+            el('p', { text: desc }),
+            el('div', { className: 'share-preview-box', text: res.shareText }),
+            status,
+            el('div', { className: 'result-actions' }, replayBtn, shareBtn, el('a', { href: '#/', className: 'btn', text: 'Back to Arcade' }))
+          )
+        );
       }
-    };
 
-    noBtn.addEventListener('mouseenter', dodgeNow);
-    noBtn.addEventListener('touchstart', (e) => {
-      if (this.dodges < 7) {
-        e.preventDefault();
-        dodgeNow();
+      function start() {
+        if (state === 'playing') return;
+        scope.clearAll();
+        state = 'playing';
+        dodges = 0;
+        keyboardBypass = false;
+        outcomeLabel = '';
+        outcomeDesc = '';
+        qIndex = (qIndex + 1) % QUESTIONS.length;
+        svc.onStart();
+        svc.audio.play('tap');
+        renderArena();
       }
-    }, { passive: false });
-    noBtn.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && this.dodges < 7) {
-        dodgeNow();
+
+      function reset() {
+        scope.clearAll();
+        state = 'idle';
+        dodges = 0;
+        renderIdle();
       }
-    });
-    noBtn.addEventListener('click', (e) => {
-      // Keyboard activation triggers click with e.detail === 0; never blocked!
-      const isKeyboard = e.detail === 0;
-      if (isKeyboard && this.dodges < 7) {
-        this.services.audio.success();
-        this.finish('Keyboard Ninja: You bypassed the prank!', true);
-        return;
+
+      function destroy() {
+        if (scope) scope.dispose();
+        container = null;
+        svc = null;
+        state = 'destroyed';
       }
-      if (this.dodges >= 7) {
-        this.services.audio.success();
-        this.finish('Exhausted Surrender: You outlasted all 7 dodges!', false);
+
+      function getResult() {
+        return {
+          gameId: 'nope-button',
+          completed: state === 'finished',
+          score: dodges,
+          label: outcomeLabel || 'Nope Button',
+          shareText: '🙅 The NO button dodged me ' + dodges + ' times. Outcome: ' + outcomeLabel + '.',
+          stats: { dodges: dodges, keyboardBypass: keyboardBypass, desc: outcomeDesc },
+          newRecord: false
+        };
       }
-    });
 
-    this.container.replaceChildren(hud, arena);
-  },
-
-  finish(label, keyboardBypass) {
-    this.state = 'finished';
-    this.outcomeLabel = label;
-    this.keyboardBypass = keyboardBypass;
-    const res = this.getResult();
-    this.services.onFinish(res);
-    this.services.announce(label);
-
-    if (!this.container) return;
-    this.container.replaceChildren(
-      el('div', { className: 'result-card' },
-        el('div', { style: { fontSize: '2.5rem' } }, keyboardBypass ? '🥷' : '🏳️'),
-        el('div', { className: 'result-title' }, label),
-        el('p', { className: 'mono' }, `Total Dodges Witnessed: ${this.dodges}/7`),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary',
-          onClick: () => this.reset()
-        }, 'Play Again')
-      )
-    );
-  },
-
-  reset() {
-    this.state = 'idle';
-    this.dodges = 0;
-    this.keyboardBypass = false;
-    this.renderIdle();
-  },
-
-  destroy() {
-    this.container = null;
-    this.services = null;
-  },
-
-  getResult() {
-    return {
-      gameId: this.id,
-      completed: this.state === 'finished',
-      score: this.dodges,
-      label: this.outcomeLabel || 'Nope Button',
-      shareText: `${this.outcomeLabel} (${this.dodges}/7 dodges) in The Nope Button on The Useless Website™!`,
-      stats: { dodges: this.dodges, keyboardBypass: this.keyboardBypass }
-    };
-  }
-};
+      return {
+        init: function (c, s) {
+          container = c;
+          svc = s;
+          scope = svc.createScope();
+          qIndex = Math.floor(Math.random() * QUESTIONS.length);
+          renderIdle();
+        },
+        start: start,
+        reset: reset,
+        destroy: destroy,
+        getResult: getResult
+      };
+    }
+  });
+})();

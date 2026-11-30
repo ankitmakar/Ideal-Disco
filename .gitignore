@@ -8,7 +8,12 @@ desktop.ini
 .idea/
 *.swp
 
-# Optional local tooling / logs
+# Optional local tooling / logs / secrets
 node_modules/
 *.log
 .env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key

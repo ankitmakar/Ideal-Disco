@@ -1,0 +1,9 @@
+tools/
+DECISIONS.md
+WALKTHROUGH.md
+README.md
+.git/
+.vscode/
+.idea/
+*.log
+.env

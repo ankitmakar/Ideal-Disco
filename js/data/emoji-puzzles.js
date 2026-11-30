@@ -1,15 +1,18 @@
-// 12 Authored Emoji Puzzles with Hints & Accepted Synonyms
-export const EMOJI_PUZZLES = [
-  { emojis: '👻📱', answer: 'Ghosted', synonyms: ['ghosted', 'left on read', 'ghosting'], hint: 'When someone disappears from your text messages.' },
-  { emojis: '🧠💥', answer: 'Mind blown', synonyms: ['mind blown', 'brain explosion', 'mindblown'], hint: 'Reaction to an astonishing plot twist.' },
-  { emojis: '🛋️🥔', answer: 'Couch potato', synonyms: ['couch potato', 'lazy'], hint: 'Someone glued to the sofa watching TV.' },
-  { emojis: '⏰🏃‍♂️💨', answer: 'Running late', synonyms: ['running late', 'late for work', 'late for class', 'late'], hint: 'Sprinting out the door 10 minutes behind schedule.' },
-  { emojis: '🧊💔', answer: 'Cold hearted', synonyms: ['cold hearted', 'heartbreak', 'broken heart'], hint: 'Chilly emotional attitude or sad breakup.' },
-  { emojis: '🐘🏠', answer: 'Elephant in the room', synonyms: ['elephant in the room', 'elephant in room'], hint: 'An obvious awkward topic nobody wants to mention.' },
-  { emojis: '🌧️🐈🐕', answer: 'Raining cats and dogs', synonyms: ['raining cats and dogs', 'heavy rain'], hint: 'Classic idiom for a huge downpour.' },
-  { emojis: '🔋🪫😭', answer: 'Low battery', synonyms: ['low battery', 'phone died', 'dead battery', 'no battery'], hint: 'What happens when you forget your charger at 1%.' },
-  { emojis: '🌙🦉', answer: 'Night owl', synonyms: ['night owl'], hint: 'Someone who stays awake until 3 AM.' },
-  { emojis: '🔥🐶☕', answer: 'This is fine', synonyms: ['this is fine', 'everything is fine'], hint: 'Famous meme of a cartoon dog sitting in a burning room.' },
-  { emojis: '🤐🔐', answer: 'Lips are sealed', synonyms: ['lips are sealed', 'secret', 'keep a secret'], hint: 'Promising never to spill the gossip.' },
-  { emojis: '☕⚡', answer: 'Coffee boost', synonyms: ['coffee boost', 'caffeine rush', 'morning coffee', 'caffeine'], hint: 'Essential liquid lightning before 9 AM.' }
-];
+(function () {
+  'use strict';
+
+  window.UW.registerData('emojiPuzzles', [
+    { emojis: '👻📱', label: 'ghost and phone', answer: 'ghosted', synonyms: ['left on read', 'ghosting', 'ghost'], hint: 'What happens when your texts get no reply.' },
+    { emojis: '🧠💥', label: 'brain and explosion', answer: 'mind blown', synonyms: ['brain explosion', 'mind blowing'], hint: 'Your reaction to a shocking fact.' },
+    { emojis: '🛋️🥔', label: 'couch and potato', answer: 'couch potato', synonyms: ['sofa potato', 'lazy person'], hint: 'Someone who lounges all day.' },
+    { emojis: '⏰🏃💨', label: 'alarm clock running fast', answer: 'running late', synonyms: ['late for work', 'late for class', 'im late', 'i am late'], hint: 'You did not leave on time.' },
+    { emojis: '❄️💔', label: 'snowflake and broken heart', answer: 'cold hearted', synonyms: ['cold heart', 'coldhearted'], hint: 'A person who shows no warmth.' },
+    { emojis: '🐘🏠', label: 'elephant and house', answer: 'elephant in the room', synonyms: ['elephant in room'], hint: 'A big problem nobody mentions.' },
+    { emojis: '🌧️🐈🐕', label: 'rain cloud cat and dog', answer: 'raining cats and dogs', synonyms: ['rain cats and dogs', 'raining cats dogs'], hint: 'Very heavy rain.' },
+    { emojis: '🔋📉😭', label: 'battery chart down crying', answer: 'low battery', synonyms: ['phone died', 'dead battery', 'battery low'], hint: 'Your phone needs a charger.' },
+    { emojis: '🌙🦉', label: 'crescent moon and owl', answer: 'night owl', synonyms: ['nightowl'], hint: 'Someone who stays up very late.' },
+    { emojis: '🔥🐶☕', label: 'fire dog and coffee', answer: 'this is fine', synonyms: ['im fine', 'everything is fine', 'its fine'], hint: 'A calm meme in the middle of chaos.' },
+    { emojis: '🦋💬', label: 'butterfly and speech bubble', answer: 'social butterfly', synonyms: ['social bug'], hint: 'Someone who loves to mingle at parties.' },
+    { emojis: '🐝⏰', label: 'bee and alarm clock', answer: 'busy bee', synonyms: ['busy as a bee', 'busy buzzing'], hint: 'Someone who is always working.' }
+  ]);
+})();
